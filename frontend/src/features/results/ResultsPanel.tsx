@@ -36,6 +36,7 @@ export function ResultsPanel({
   const [selectedFinding, setSelectedFinding] = useState<Finding | null>(null)
   const [feedbackAction, setFeedbackAction] = useState<FeedbackAction>('ACCEPT')
   const [feedbackComment, setFeedbackComment] = useState('')
+  const [feedbackCorrectedValue, setFeedbackCorrectedValue] = useState('')
   const [feedbackStatus, setFeedbackStatus] = useState<'idle' | 'sending' | 'error'>(
     'idle'
   )
@@ -45,6 +46,8 @@ export function ResultsPanel({
     { key: 'issue_log', label: 'Issue Log (XLSX)' },
     { key: 'risk_register', label: 'Risk Register (XLSX)' },
     { key: 'memo', label: 'Audit Memo (DOCX)' },
+    { key: 'evidence_pdf', label: 'Evidence PDF' },
+    { key: 'versioned_notes', label: 'Versioned Notes (XLSX)' },
   ]
 
   const canDownload = Boolean(sessionId) && Boolean(runResult)
@@ -101,6 +104,7 @@ export function ResultsPanel({
     setSelectedFinding(finding)
     setFeedbackAction('ACCEPT')
     setFeedbackComment('')
+    setFeedbackCorrectedValue('')
     setFeedbackStatus('idle')
     setFeedbackError(null)
   }
@@ -121,7 +125,8 @@ export function ResultsPanel({
       await submitFeedback(
         selectedFinding.id,
         feedbackAction,
-        feedbackComment
+        feedbackComment,
+        feedbackCorrectedValue || undefined
       )
 
       const nextStatus = feedbackAction === 'MODIFY' ? 'IN_PROGRESS' : 'RESOLVED'
@@ -242,6 +247,7 @@ export function ResultsPanel({
                 <tr>
                   <th>ID</th>
                   <th>Description</th>
+                  <th>Root Cause</th>
                   <th>Stage</th>
                   <th>Severity</th>
                   <th>Status</th>
@@ -253,7 +259,15 @@ export function ResultsPanel({
                 {filteredFindings.map((finding) => (
                   <tr key={finding.id}>
                     <td>{finding.id}</td>
-                    <td>{finding.description}</td>
+                    <td>
+                      <div>{finding.description}</div>
+                      {finding.expected_impact ? (
+                        <div style={{ fontSize: '0.8em', color: 'var(--color-text-muted, #888)', marginTop: '2px' }}>
+                          Impact: {finding.expected_impact}
+                        </div>
+                      ) : null}
+                    </td>
+                    <td>{finding.root_cause ?? '—'}</td>
                     <td>{finding.stage}</td>
                     <td>
                       <span
@@ -370,6 +384,21 @@ export function ResultsPanel({
                   placeholder="Add supporting notes or required changes"
                 />
               </div>
+              {feedbackAction === 'MODIFY' ? (
+                <div className={styles.inputRow}>
+                  <label className={styles.label} htmlFor="feedback-corrected">
+                    Corrected Value
+                  </label>
+                  <input
+                    id="feedback-corrected"
+                    type="text"
+                    className={styles.input}
+                    value={feedbackCorrectedValue}
+                    onChange={(event) => setFeedbackCorrectedValue(event.target.value)}
+                    placeholder="Enter the corrected value or amount"
+                  />
+                </div>
+              ) : null}
               {feedbackError ? (
                 <p className={styles.errorText}>{feedbackError}</p>
               ) : null}

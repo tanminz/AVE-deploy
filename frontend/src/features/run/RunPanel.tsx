@@ -101,8 +101,8 @@ export function RunPanel({
                 const t = task as Record<string, unknown>
                 return (
                   <tr key={`task-${index}`}>
-                    <td>{String(t?.name ?? 'Task')}</td>
-                    <td>{String(t?.agent ?? 'Agent')}</td>
+                    <td>{String(t?.task_type ?? t?.name ?? 'Task')}</td>
+                    <td>{String(t?.assigned_agent ?? t?.agent ?? 'Agent')}</td>
                     <td>{String(t?.priority ?? 'Medium')}</td>
                     <td>{String(t?.status ?? 'Queued')}</td>
                   </tr>

@@ -46,9 +46,13 @@ export type Finding = {
   id: string
   stage: string
   description: string
+  root_cause?: string
+  expected_impact?: string
   severity: string
   status: string
   confidence_score: number
+  source_reference?: string
+  assignee?: string
 }
 
 export type FeedbackAction = 'ACCEPT' | 'REJECT' | 'MODIFY'
@@ -97,8 +101,8 @@ const buildMockRun = (sessionId: string): RunResponse => ({
   consolidated_count: 2,
   changelog: ['Mock run completed. No API detected.'],
   audit_tasks: [
-    { name: 'Document Extraction', agent: 'Doc Agent', priority: 'High', status: 'Done' },
-    { name: 'Control Testing', agent: 'Audit Agent', priority: 'High', status: 'Done' },
+    { task_type: 'EXTRACT_DOCUMENTS', assigned_agent: 'DOC_AGENT', priority: 1, status: 'COMPLETED' },
+    { task_type: 'AUDIT_REASONING', assigned_agent: 'AUDIT_AGENT', priority: 4, status: 'COMPLETED' },
   ],
 })
 
@@ -259,13 +263,17 @@ export const getFindings = async (sessionId: string) => {
 export const submitFeedback = async (
   findingId: string,
   action: FeedbackAction,
-  comment: string
+  comment: string,
+  correctedValue?: string
 ) => {
   if (MOCK_MODE) {
     return { status: 'feedback_recorded', finding_id: findingId, action }
   }
 
   const body = new URLSearchParams({ action, comment })
+  if (correctedValue) {
+    body.set('corrected_value', correctedValue)
+  }
   try {
     return await requestJson<FeedbackResponse>(
       `/api/v1/findings/${findingId}/feedback`,

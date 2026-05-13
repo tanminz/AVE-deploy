@@ -167,7 +167,7 @@ async def run_audit(
                     source_file_id=doc.get("file_id"),
                     content_type=content_type,
                     content=content,
-                    metadata=metadata,
+                    extraction_metadata=metadata,
                 )
             )
         except Exception as e:
@@ -294,12 +294,98 @@ def get_findings(session_id: str, db: Session = Depends(get_db)):
             "id": finding.id,
             "stage": finding.stage,
             "description": finding.description,
+            "root_cause": finding.root_cause,
+            "expected_impact": finding.expected_impact,
             "severity": finding.severity,
             "status": finding.status,
             "confidence_score": finding.confidence_score,
+            "source_reference": finding.source_reference,
+            "assignee": finding.assignee,
         }
         for finding in findings
     ]
+
+
+@router.get("/sessions/{session_id}/execution-plan")
+def get_execution_plan(session_id: str, db: Session = Depends(get_db)):
+    bundles = db.query(DocumentBundle).filter_by(session_id=session_id).all()
+    if not bundles:
+        raise HTTPException(404, "Session not found")
+    # Return a summary of what tasks were planned for this session
+    findings_count = db.query(AuditFinding).filter_by(session_id=session_id).count()
+    return {
+        "session_id": session_id,
+        "status": "completed" if findings_count > 0 else "pending",
+        "notes": "Run the pipeline to generate execution plan details.",
+    }
+
+
+@router.get("/sessions/{session_id}/consolidated-findings")
+def get_consolidated_findings(session_id: str, db: Session = Depends(get_db)):
+    consolidated = db.query(ConsolidatedFinding).filter_by(session_id=session_id).all()
+    return [
+        {
+            "id": cf.id,
+            "interim_finding_id": cf.interim_finding_id,
+            "fieldwork_finding_id": cf.fieldwork_finding_id,
+            "materiality": cf.materiality,
+            "review_flag": cf.review_flag,
+            "confidence_score": cf.confidence_score,
+        }
+        for cf in consolidated
+    ]
+
+
+@router.get("/findings/{finding_id}/evidence-links")
+def get_evidence_links(finding_id: str, db: Session = Depends(get_db)):
+    finding = db.query(AuditFinding).filter_by(id=finding_id).first()
+    if not finding:
+        raise HTTPException(404, "Finding not found")
+    links = db.query(EvidenceLink).filter_by(finding_id=finding_id).all()
+    return [
+        {
+            "id": link.id,
+            "source_file_id": link.source_file_id,
+            "reference": link.reference,
+        }
+        for link in links
+    ]
+
+
+@router.get("/accuracy-metrics")
+def get_accuracy_metrics(db: Session = Depends(get_db)):
+    total = db.query(AuditFinding).count()
+    resolved = db.query(AuditFinding).filter_by(status="RESOLVED").count()
+    accepted = db.query(AuditorFeedback).filter_by(action="ACCEPT").count()
+    rejected = db.query(AuditorFeedback).filter_by(action="REJECT").count()
+    return {
+        "total_findings": total,
+        "resolved_findings": resolved,
+        "accepted_count": accepted,
+        "rejected_count": rejected,
+        "acceptance_rate": round(accepted / max(accepted + rejected, 1), 3),
+    }
+
+
+@router.get("/knowledge-base")
+def get_knowledge_base():
+    """Return static audit knowledge base entries used by the system."""
+    return {
+        "anomaly_rules": [
+            {"id": "ROUND_AMOUNT", "description": "Entries ending in 000 may indicate estimation."},
+            {"id": "WEEKEND_ENTRY", "description": "Journal entries posted on weekends warrant review."},
+            {"id": "LARGE_AMOUNT_OUTLIER", "description": "Amounts exceeding 2 standard deviations from the mean."},
+            {"id": "UNBALANCED_JOURNAL", "description": "Debit and credit totals do not match within a journal group."},
+            {"id": "TB_OUT_OF_BALANCE", "description": "Trial balance total assets do not equal total liabilities + equity."},
+            {"id": "NEGATIVE_ASSET_BALANCE", "description": "Asset accounts showing negative balances."},
+        ],
+        "document_types": [
+            "FINANCIAL_STATEMENT", "JOURNAL_ENTRY", "TRIAL_BALANCE", "BANK_RECONCILIATION",
+            "INVOICE", "PURCHASE_ORDER", "CONTRACT", "POLICY_PROCEDURE", "WALKTHROUGH",
+            "AUDIT_PROGRAM", "CONFIRMATION", "MANAGEMENT_LETTER", "BOARD_MINUTES", "OTHER",
+        ],
+        "risk_levels": ["LOW", "MEDIUM", "HIGH", "CRITICAL"],
+    }
 
 
 @router.get("/sessions/{session_id}/download/{file_type}")
@@ -309,10 +395,12 @@ def download_output(session_id: str, file_type: str):
         "issue_log": base_dir / f"issue_log_{session_id}.xlsx",
         "memo": base_dir / f"audit_memo_{session_id}.docx",
         "risk_register": base_dir / f"risk_register_{session_id}.xlsx",
+        "evidence_pdf": base_dir / f"evidence_{session_id}.pdf",
+        "versioned_notes": base_dir / f"notes_{session_id}.xlsx",
     }
     path = file_map.get(file_type)
     if not path:
-        raise HTTPException(400, "Unknown output type")
+        raise HTTPException(400, f"Unknown output type '{file_type}'. Valid types: {list(file_map.keys())}")
 
     if not path.exists():
         raise HTTPException(404, "Output file not found. Run the pipeline first.")
@@ -325,6 +413,7 @@ def submit_feedback(
     finding_id: str,
     action: str = Form(...),
     comment: str = Form(""),
+    corrected_value: str = Form(""),
     db: Session = Depends(get_db),
 ):
     finding = db.query(AuditFinding).filter_by(id=finding_id).first()
@@ -335,6 +424,7 @@ def submit_feedback(
         finding_id=finding_id,
         action=action,
         comment=comment,
+        corrected_value={"value": corrected_value} if corrected_value else None,
     )
     db.add(feedback)
 
