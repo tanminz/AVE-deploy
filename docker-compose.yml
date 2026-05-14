@@ -1,0 +1,33 @@
+services:
+  backend:
+    build: .
+    container_name: ave_backend
+    env_file: .env
+    volumes:
+      - ave_uploads:/app/uploads
+      - ave_outputs:/app/outputs
+      - ave_db:/app/db_data
+    environment:
+      - DATABASE_URL=sqlite:////app/db_data/audit_mvp.db
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/v1/ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  frontend:
+    build: ./frontend
+    container_name: ave_frontend
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  ave_uploads:
+  ave_outputs:
+  ave_db:

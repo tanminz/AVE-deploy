@@ -1,0 +1,70 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.sqlite
+*.db
+
+# Env
+.env
+.env.*
+*.env
+frontend/.env.local
+frontend/.env.*
+
+# Outputs and uploads
+outputs/
+uploads/
+
+# Local test artifacts
+test_output_*.xlsx
+test_output_*.docx
+test_output_*.pdf
+
+# Generator scripts and drafts
+generate_*.py
+Stitch_Prompt.md
+README_VI.md
+
+# Local environment
+.env
+.env.*
+*.env
+frontend/.env.local
+frontend/.env.*
+
+# Python build artifacts
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.sqlite
+*.db
+
+# Node
+node_modules/
+frontend/node_modules/
+frontend/dist/
+
+# Vite
+frontend/.vite/
+
+# Logs
+*.log
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Claude Code session data
+.claude/
+
+# Accidental root-level data directories
+/FIELDWORK/
+/INTERIM/
+
+# Runtime DB
+audit_mvp.db

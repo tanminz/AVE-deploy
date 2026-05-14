@@ -1,0 +1,12 @@
+Date,Reference,Debit_Account,Credit_Account,Amount,Description,Approved_By
+2023-12-01,J101,1001,4001,5200000,Doanh thu ban hang thang 12,KT01
+2023-12-02,J102,6001,1001,1800000,Chi phi nhan cong,KT01
+2023-12-03,J103,1311,4001,3400000,Doanh thu dich vu,KT02
+2023-12-04,J104,6002,3311,2100000,Mua nguyen vat lieu,KT01
+2023-12-05,J105,1001,3311,890000,Thanh toan cho NCC A,KT02
+2023-12-15,J201,6099,1001,10000000,Chi phi khac - ANOMALY round number no approval,
+2023-12-23,J202,1001,4099,4500000,Doanh thu cuoi tuan - ANOMALY weekend entry,KT01
+2023-12-31,J301,6099,3311,7800000,Dieu chinh cuoi ky - ANOMALY year-end no approval,
+2023-12-31,J302,3311,6099,7800000,Reversal J301 - ANOMALY same-day reversal,KT03
+2023-12-28,J106,6003,1001,1250000,Chi phi quan ly,KT02
+2023-12-29,J107,1311,4001,2900000,Doanh thu thang 12 bo sung,KT01
