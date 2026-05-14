@@ -17,6 +17,16 @@ def utcnow() -> datetime:
     return datetime.now(timezone.utc)
 
 
+class User(Base):
+    __tablename__ = "users"
+
+    id = Column(String, primary_key=True, default=gen_id)
+    email = Column(String, unique=True, nullable=False)
+    hashed_password = Column(String, nullable=False)
+    full_name = Column(String)
+    created_at = Column(DateTime(timezone=True), default=utcnow)
+
+
 class AuditSession(Base):
     __tablename__ = "audit_sessions"
 

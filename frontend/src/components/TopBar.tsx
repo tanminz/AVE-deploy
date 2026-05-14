@@ -6,6 +6,8 @@ type TopBarProps = {
   healthStatus: HealthStatus
   apiBaseUrl: string
   mockMode: boolean
+  userEmail?: string
+  onLogout?: () => void
 }
 
 const healthLabels: Record<HealthStatus, string> = {
@@ -14,7 +16,7 @@ const healthLabels: Record<HealthStatus, string> = {
   unknown: 'Offline',
 }
 
-function TopBar({ sessionId, healthStatus, apiBaseUrl, mockMode }: TopBarProps) {
+function TopBar({ sessionId, healthStatus, apiBaseUrl, mockMode, userEmail, onLogout }: TopBarProps) {
   const healthClass =
     healthStatus === 'ok'
       ? styles.healthOk
@@ -54,6 +56,16 @@ function TopBar({ sessionId, healthStatus, apiBaseUrl, mockMode }: TopBarProps) 
         <div className={styles.baseUrl} title={apiBaseUrl}>
           {apiBaseUrl} {mockMode && <span className={styles.healthWarn}>(Mock Mode)</span>}
         </div>
+        {userEmail && (
+          <div className={styles.user}>
+            <span className={styles.userEmail}>{userEmail}</span>
+            {onLogout && (
+              <button className={styles.logoutButton} type="button" onClick={onLogout}>
+                Sign Out
+              </button>
+            )}
+          </div>
+        )}
         <div className={`${styles.health} ${healthClass}`}>
           <span className={styles.healthDot} aria-hidden="true" />
           {healthLabels[healthStatus]}

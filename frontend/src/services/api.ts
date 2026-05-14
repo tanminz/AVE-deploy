@@ -4,6 +4,32 @@ export const API_BASE_URL =
 export const MOCK_MODE = import.meta.env.VITE_MOCK_MODE === 'true'
 const SHOULD_MOCK_ON_FAILURE = MOCK_MODE || import.meta.env.DEV
 
+// ── Auth token storage ────────────────────────────────────────────────────────
+const TOKEN_KEY = 'ave.token'
+
+export const getStoredToken = (): string | null =>
+  typeof window !== 'undefined' ? localStorage.getItem(TOKEN_KEY) : null
+
+export const setStoredToken = (token: string): void =>
+  localStorage.setItem(TOKEN_KEY, token)
+
+export const clearStoredToken = (): void =>
+  localStorage.removeItem(TOKEN_KEY)
+
+// ── Auth types ────────────────────────────────────────────────────────────────
+export type AuthUser = {
+  user_id: string
+  email: string
+  full_name?: string | null
+}
+
+export type AuthResponse = {
+  access_token: string
+  token_type: string
+  user_id: string
+  email: string
+}
+
 export type ApiError = Error & { status?: number }
 
 export type HealthResponse = {
@@ -165,6 +191,59 @@ export const getErrorMessage = (error: unknown, fallback: string) => {
     return error.message || fallback
   }
   return fallback
+}
+
+// ── Auth API calls ────────────────────────────────────────────────────────────
+const MOCK_AUTH_EMAIL = 'demo@mock.com'
+
+export const authRegister = async (
+  email: string,
+  password: string,
+  fullName?: string
+): Promise<AuthResponse> => {
+  if (MOCK_MODE) {
+    return { access_token: `mock-${email}`, token_type: 'bearer', user_id: 'mock', email }
+  }
+  return requestJson<AuthResponse>('/api/v1/auth/register', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password, full_name: fullName }),
+  })
+}
+
+export const authLogin = async (
+  email: string,
+  password: string
+): Promise<AuthResponse> => {
+  if (MOCK_MODE) {
+    return { access_token: `mock-${email}`, token_type: 'bearer', user_id: 'mock', email }
+  }
+  return requestJson<AuthResponse>('/api/v1/auth/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password }),
+  })
+}
+
+export const authMe = async (): Promise<AuthUser | null> => {
+  if (MOCK_MODE) {
+    return getStoredToken() ? { user_id: 'mock', email: MOCK_AUTH_EMAIL } : null
+  }
+
+  const token = getStoredToken()
+  if (!token) return null
+
+  try {
+    return await requestJson<AuthUser>('/api/v1/auth/me', {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+  } catch (error) {
+    if (SHOULD_MOCK_ON_FAILURE && isNetworkError(error)) {
+      return { user_id: 'mock', email: MOCK_AUTH_EMAIL }
+    }
+    clearStoredToken()
+    return null
+  }
 }
 
 export const getHealth = async () => {

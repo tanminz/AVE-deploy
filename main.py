@@ -7,6 +7,7 @@ import pathlib
 from dotenv import load_dotenv
 
 from api.routes import router
+from api.auth import router as auth_router
 from config.settings import settings
 from db.database import init_db
 
@@ -25,6 +26,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+app.include_router(auth_router)
 app.include_router(router)
 
 

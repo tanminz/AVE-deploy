@@ -1,18 +1,23 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import StepHeader from '../components/StepHeader'
+import { AuthPage } from '../features/auth/AuthPage'
 import { ResultsPanel } from '../features/results/ResultsPanel'
 import { RunPanel } from '../features/run/RunPanel'
 import { SessionPanel } from '../features/session/SessionPanel'
 import { UploadPanel } from '../features/upload/UploadPanel'
 import {
   API_BASE_URL,
+  authMe,
+  clearStoredToken,
   createSession,
   getErrorMessage,
   getHealth,
   getSessionSummary,
   MOCK_MODE,
   runSession,
+  type AuthResponse,
+  type AuthUser,
   type RunResponse,
   type SessionSummaryResponse,
 } from '../services/api'
@@ -61,6 +66,25 @@ const steps: StepDefinition[] = [
 ]
 
 function App() {
+  const [authUser, setAuthUser] = useState<AuthUser | null>(null)
+  const [authChecked, setAuthChecked] = useState(false)
+
+  useEffect(() => {
+    authMe().then((user) => {
+      setAuthUser(user)
+      setAuthChecked(true)
+    })
+  }, [])
+
+  const handleAuthSuccess = useCallback((response: AuthResponse) => {
+    setAuthUser({ user_id: response.user_id, email: response.email })
+  }, [])
+
+  const handleLogout = useCallback(() => {
+    clearStoredToken()
+    setAuthUser(null)
+  }, [])
+
   const [sessionId, setSessionId] = useState(() => {
     if (typeof window === 'undefined') {
       return ''
@@ -289,6 +313,18 @@ function App() {
     }
   }
 
+  if (!authChecked) {
+    return (
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh', fontFamily: 'var(--font-heading)', color: 'var(--color-primary)', fontSize: 'var(--font-size-body-lg)' }}>
+        Loading…
+      </div>
+    )
+  }
+
+  if (!authUser) {
+    return <AuthPage onSuccess={handleAuthSuccess} />
+  }
+
   return (
     <AppShell
       steps={steps}
@@ -298,6 +334,8 @@ function App() {
       healthStatus={healthStatus}
       apiBaseUrl={API_BASE_URL}
       mockMode={MOCK_MODE}
+      userEmail={authUser.email}
+      onLogout={handleLogout}
     >
       <StepHeader
         steps={steps}

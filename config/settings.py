@@ -11,6 +11,7 @@ class Settings(BaseSettings):
     max_file_size_mb: int = Field(50, alias="MAX_FILE_SIZE_MB")
     upload_dir: str = Field("uploads", alias="UPLOAD_DIR")
     output_dir: str = Field("outputs", alias="OUTPUT_DIR")
+    secret_key: str = Field("change-me-in-production", alias="SECRET_KEY")
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 

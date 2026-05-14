@@ -16,7 +16,3 @@ services:
         value: uploads
       - key: OUTPUT_DIR
         value: outputs
-    disk:
-      name: ave-data
-      mountPath: /app/db_data
-      sizeGB: 1

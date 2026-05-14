@@ -13,6 +13,8 @@ type AppShellProps = {
   healthStatus: HealthStatus
   apiBaseUrl: string
   mockMode: boolean
+  userEmail?: string
+  onLogout?: () => void
   children: ReactNode
 }
 
@@ -24,6 +26,8 @@ function AppShell({
   healthStatus,
   apiBaseUrl,
   mockMode,
+  userEmail,
+  onLogout,
   children,
 }: AppShellProps) {
   return (
@@ -34,6 +38,8 @@ function AppShell({
           healthStatus={healthStatus}
           apiBaseUrl={apiBaseUrl}
           mockMode={mockMode}
+          userEmail={userEmail}
+          onLogout={onLogout}
         />
       </header>
       <aside className={styles.sidebar}>
